@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Sales Performance & Insights Dashboard</title>
+    
+    <!-- Premium Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Dynamic Libraries (Apache ECharts & PapaParse) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+    
+    <style>
+        /* Design Tokens & CSS Variables */
+        :root {
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            
+            /* Light Theme (Glassmorphism & Crisp Blue-Teal Accents) */
+            --bg-page: #f1f5f9;
+            --bg-card: rgba(255, 255, 255, 0.75);
+            --bg-card-hover: rgba(255, 255, 255, 0.9);
+            --border-color: rgba(226, 232, 240, 0.8);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0d9488;
+            --accent: #f97316;
+            --accent-light: #ffedd5;
+            --success: #10b981;
+            --shadow: 0 4px 20px -2px rgba(148, 163, 184, 0.12), 0 2px 8px -1px rgba(148, 163, 184, 0.08);
+            --shadow-hover: 0 12px 30px -4px rgba(148, 163, 184, 0.25), 0 4px 12px -2px rgba(148, 163, 184, 0.15);
+            
+            --accent-gradient: linear-gradient(135deg, #3b82f6, #0d9488);
+            --glass-blur: blur(16px);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        [data-theme="dark"] {
+            /* Dark Theme (Sleek Obsidian & Cyberpunk Accents) */
+            --bg-page: #0b0f19;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(24, 32, 51, 0.85);
+            --border-color: rgba(31, 41, 55, 0.6);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            
+            --primary: #3b82f6;
+            --primary-light: #60a5fa;
+            --secondary: #14b8a6;
+            --accent: #fb923c;
+            --accent-light: #2c1d11;
+            --success: #34d399;
+            --shadow: 0 4px 25px -4px rgba(0, 0, 0, 0.5), 0 2px 10px -2px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 16px 40px -6px rgba(0, 0, 0, 0.7), 0 8px 16px -4px rgba(0, 0, 0, 0.4);
+            
+            --accent-gradient: linear-gradient(135deg, #60a5fa, #14b8a6);
+        }
+        
+        /* Reset & Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 24px;
+            transition: background 0.4s ease, color 0.4s ease;
+            overflow-x: hidden;
+        }
+        
+        /* Background Animated Mesh */
+        .bg-glow {
+            position: fixed;
+            top: -20%;
+            left: -10%;
+            width: 60%;
+            height: 60%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+            z-index: -1;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+        .bg-glow-right {
+            position: fixed;
+            bottom: -20%;
+            right: -10%;
+            width: 50%;
+            height: 50%;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.06) 0%, transparent 70%);
+            z-index: -1;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+        
+        /* Typography */
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--font-display);
+            font-weight: 700;
+        }
+        
+        /* Layout Grid */
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        
+        /* Premium Header Styling */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            padding: 20px 28px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+        
+        header:hover {
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .header-title-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .logo-box {
+            width: 48px;
+            height: 48px;
+            background: var(--accent-gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            animation: pulse 3s infinite;
+        }
+        
+        .header-text h1 {
+            font-size: 24px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+        
+        .header-text p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        /* Dark Mode Toggle */
+        .theme-toggle-btn {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+        .theme-toggle-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary-light);
+            background: var(--border-color);
+        }
+        
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+            background: var(--bg-card-hover);
+        }
+        
+        /* Filters Panel */
+        .filters-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            align-items: end;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+        }
+        
+        .filter-select {
+            background: var(--bg-page);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition);
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+            padding-right: 40px;
+        }
+        
+        .filter-select:focus, .filter-select:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        
+        .reset-btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-family: var(--font-body);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 46px;
+        }
+        
+        .reset-btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        /* KPI Widgets Layout */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+        
+        .kpi-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .kpi-info h4 {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        
+        .kpi-info .kpi-value {
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+        }
+        
+        .kpi-sub {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .kpi-sub.up {
+            color: var(--success);
+        }
+        
+        .kpi-icon-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            background: rgba(59, 130, 246, 0.08);
+            color: var(--primary-light);
+            border: 1px solid rgba(59, 130, 246, 0.15);
+            transition: var(--transition);
+        }
+        
+        .kpi-card:hover .kpi-icon-box {
+            transform: scale(1.1) rotate(5deg);
+            background: var(--accent-gradient);
+            color: #ffffff;
+            border-color: transparent;
+        }
+        
+        /* Charts Grid Layout */
+        .charts-grid-main {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        
+        .charts-grid-secondary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        
+        .chart-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card-header h3 {
+            font-size: 18px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chart-card-header h3 i {
+            color: var(--primary-light);
+        }
+        
+        .chart-container {
+            width: 100%;
+            height: 380px;
+        }
+        
+        /* Data Table Section */
+        .table-card {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        
+        .table-search-box {
+            position: relative;
+            min-width: 300px;
+        }
+        
+        .table-search-box i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+        
+        .table-search-input {
+            width: 100%;
+            padding: 12px 16px 12px 48px;
+            background: var(--bg-page);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            outline: none;
+            font-family: var(--font-body);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        
+        .table-search-input:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-body);
+            font-size: 13.5px;
+            text-align: left;
+        }
+        
+        th {
+            background: rgba(148, 163, 184, 0.08);
+            color: var(--text-main);
+            font-weight: 600;
+            padding: 14px 18px;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        
+        th:hover {
+            background: rgba(148, 163, 184, 0.15);
+            color: var(--primary-light);
+        }
+        
+        th i {
+            margin-left: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr {
+            transition: var(--transition);
+        }
+        
+        tr:hover td {
+            background: rgba(59, 130, 246, 0.03);
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .badge.gender-m {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+        
+        .badge.gender-f {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+        
+        /* Table Pagination Controls */
+        .table-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 10px;
+        }
+        
+        .table-info-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        
+        .pagination-btn-row {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .pagination-btn {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-family: var(--font-body);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .pagination-btn:hover:not(:disabled) {
+            border-color: var(--primary-light);
+            color: var(--primary-light);
+            transform: translateY(-1px);
+        }
+        
+        .pagination-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        /* Bulletproof Local File Upload Modal overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            transition: var(--transition);
+        }
+        
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+            display: none;
+        }
+        
+        .upload-modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 580px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            text-align: center;
+        }
+        
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--accent-gradient);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 36px;
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .upload-text h2 {
+            font-size: 24px;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+        
+        .upload-text p {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        
+        .drop-zone {
+            width: 100%;
+            border: 2px dashed rgba(59, 130, 246, 0.3);
+            border-radius: 16px;
+            padding: 32px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            background: rgba(59, 130, 246, 0.02);
+        }
+        
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary-light);
+            background: rgba(59, 130, 246, 0.06);
+            transform: scale(1.02);
+        }
+        
+        .drop-zone p {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--primary-light);
+        }
+        
+        .drop-zone span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        #hidden-file-input {
+            display: none;
+        }
+        
+        .demo-load-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: var(--font-body);
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .demo-load-btn:hover {
+            border-color: var(--secondary);
+            color: var(--secondary);
+            background: rgba(13, 148, 136, 0.05);
+        }
+        
+        /* Spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary-light);
+            animation: spin 1s linear infinite;
+            display: none;
+            margin-top: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 4px 25px rgba(59, 130, 246, 0.6); }
+            100% { transform: scale(1); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+        }
+        
+        /* Responsive Adaptations */
+        @media(max-width: 1200px) {
+            .charts-grid-main {
+                grid-template-columns: 1fr;
+            }
+            .charts-grid-secondary {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media(max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+            header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+            .header-title-section {
+                flex-direction: column;
+            }
+            .table-search-box {
+                min-width: 100%;
+            }
+            .table-footer {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .pagination-btn-row {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Soft Ambient Lights -->
+    <div class="bg-glow"></div>
+    <div class="bg-glow-right"></div>
+
+    <!-- Bulletproof Local CSV File Selector overlay (Solves browser local file fetch CORS issues) -->
+    <div id="upload-overlay" class="overlay">
+        <div class="upload-modal">
+            <div class="upload-icon">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <div class="upload-text">
+                <h2>Import Retail Sales Dataset</h2>
+                <p>Due to browser security regulations, standard web pages cannot automatically access files on your machine. Please load the dataset from your folder to initialize the dashboard.</p>
+            </div>
+            
+            <div id="drop-zone" class="drop-zone">
+                <i class="fa-regular fa-file-excel" style="font-size: 36px; color: var(--text-muted);"></i>
+                <p>Drag & Drop sales_data.csv here</p>
+                <span>or click to browse local files</span>
+                <input type="file" id="hidden-file-input" accept=".csv">
+            </div>
+            
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: 500;">
+                Target file location: <br>
+                <code style="background: rgba(148,163,184,0.1); padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; font-weight: bold; color: var(--accent);">01_Datasets/sales_data.csv</code>
+            </div>
+            
+            <button id="direct-load-btn" class="demo-load-btn">
+                <i class="fa-solid fa-bolt" style="margin-right: 6px; color: var(--accent);"></i> Attempt Auto-load (If running via Localhost Dev Server)
+            </button>
+            
+            <div id="loader" class="spinner"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Main Layout -->
+    <div class="dashboard-container">
+        
+        <!-- Header -->
+        <header>
+            <div class="header-title-section">
+                <div class="logo-box">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div class="header-text">
+                    <h1>Retail Insights Dashboard</h1>
+                    <p id="total-rows-label">Awaiting dataset loading...</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div id="data-status-badge" class="badge" style="background: rgba(249,115,22,0.1); color: var(--accent);">
+                    <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i> Offline Loader
+                </div>
+                <button id="theme-toggle" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Global Dynamic Filters -->
+        <section class="glass-card filters-panel">
+            <div class="filter-group">
+                <label for="filter-year">Year</label>
+                <select id="filter-year" class="filter-select">
+                    <option value="All">All Years</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-country">Country</label>
+                <select id="filter-country" class="filter-select">
+                    <option value="All">All Countries</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-category">Product Category</label>
+                <select id="filter-category" class="filter-select">
+                    <option value="All">All Categories</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filter-gender">Customer Gender</label>
+                <select id="filter-gender" class="filter-select">
+                    <option value="All">All Genders</option>
+                    <option value="M">Male (M)</option>
+                    <option value="F">Female (F)</option>
+                </select>
+            </div>
+            <button id="reset-filters" class="reset-btn">
+                <i class="fa-solid fa-arrow-rotate-left"></i> Reset Filter Set
+            </button>
+        </section>
+        
+        <!-- KPI Card Grid -->
+        <section class="kpi-row">
+            <!-- Revenue Card -->
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h4>Total Revenue</h4>
+                    <span id="kpi-revenue" class="kpi-value">$0.00</span>
+                    <div class="kpi-sub up"><i class="fa-solid fa-arrow-trend-up"></i> Total gross intake</div>
+                </div>
+                <div class="kpi-icon-box">
+                    <i class="fa-solid fa-wallet"></i>
+                </div>
+            </div>
+            
+            <!-- Profit Card -->
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h4>Net Profit</h4>
+                    <span id="kpi-profit" class="kpi-value">$0.00</span>
+                    <div class="kpi-sub up"><i class="fa-solid fa-arrow-trend-up"></i> Dynamic margin bottomline</div>
+                </div>
+                <div class="kpi-icon-box">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+            </div>
+            
+            <!-- Margin Card -->
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h4>Profit Margin</h4>
+                    <span id="kpi-margin" class="kpi-value">0.0%</span>
+                    <div class="kpi-sub" style="color: var(--text-muted);"><i class="fa-solid fa-calculator"></i> Profit to revenue ratio</div>
+                </div>
+                <div class="kpi-icon-box">
+                    <i class="fa-solid fa-percent"></i>
+                </div>
+            </div>
+            
+            <!-- Quantity Card -->
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h4>Orders Shipped</h4>
+                    <span id="kpi-qty" class="kpi-value">0</span>
+                    <div class="kpi-sub" style="color: var(--text-muted);"><i class="fa-solid fa-box"></i> Cumulative order units</div>
+                </div>
+                <div class="kpi-icon-box">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Charts Grid 1 -->
+        <section class="charts-grid-main">
+            <!-- 1. Multi-axis Time Series -->
+            <div class="glass-card">
+                <div class="chart-card-header">
+                    <h3><i class="fa-regular fa-clock"></i> Monthly Financial Trends</h3>
+                    <div class="badge" style="background: rgba(13,148,136,0.1); color: var(--secondary); font-size: 10px;">Time Series</div>
+                </div>
+                <div id="chart-trend" class="chart-container"></div>
+            </div>
+            
+            <!-- 2. Product Category Contribution -->
+            <div class="glass-card">
+                <div class="chart-card-header">
+                    <h3><i class="fa-solid fa-layer-group"></i> Category Mix</h3>
+                    <div class="badge" style="background: rgba(13,148,136,0.1); color: var(--secondary); font-size: 10px;">Pie Share</div>
+                </div>
+                <div id="chart-category" class="chart-container"></div>
+            </div>
+        </section>
+        
+        <!-- Charts Grid 2 -->
+        <section class="charts-grid-secondary">
+            <!-- 3. Country Performance Comparison -->
+            <div class="glass-card">
+                <div class="chart-card-header">
+                    <h3><i class="fa-solid fa-globe"></i> International Performance</h3>
+                    <div class="badge" style="background: rgba(13,148,136,0.1); color: var(--secondary); font-size: 10px;">Rank Bar</div>
+                </div>
+                <div id="chart-country" class="chart-container"></div>
+            </div>
+            
+            <!-- 4. Customer Demographics -->
+            <div class="glass-card">
+                <div class="chart-card-header">
+                    <h3><i class="fa-solid fa-users-gear"></i> Demographics Segmentation</h3>
+                    <div class="badge" style="background: rgba(13,148,136,0.1); color: var(--secondary); font-size: 10px;">Age & Gender</div>
+                </div>
+                <div id="chart-demographics" class="chart-container"></div>
+            </div>
+        </section>
+        
+        <!-- Data Table Section -->
+        <section class="glass-card table-card">
+            <div class="table-header-row">
+                <div class="chart-card-header" style="margin-bottom: 0;">
+                    <h3><i class="fa-solid fa-list-check"></i> Raw Sales Dataset Records</h3>
+                </div>
+                <div class="table-search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="table-search" class="table-search-input" placeholder="Search by product, category, country...">
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="sales-data-table">
+                    <thead>
+                        <tr>
+                            <th data-column="Date">Date <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Country">Country <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Age_Group">Age Group <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Customer_Gender">Gender <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Product_Category">Category <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Product">Product <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Order_Quantity">Qty <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Revenue">Revenue <i class="fa-solid fa-sort"></i></th>
+                            <th data-column="Profit">Profit <i class="fa-solid fa-sort"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr>
+                            <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                                <i class="fa-solid fa-database-spin fa-spin" style="font-size: 24px; margin-bottom: 12px; display: block;"></i>
+                                Awaiting dataset importation to populate data rows...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="table-footer">
+                <span id="table-info" class="table-info-text">Showing 0 to 0 of 0 entries</span>
+                <div class="pagination-btn-row">
+                    <button id="btn-prev" class="pagination-btn" disabled>
+                        <i class="fa-solid fa-chevron-left"></i> Previous Page
+                    </button>
+                    <button id="btn-next" class="pagination-btn" disabled>
+                        Next Page <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+    </div>
+
+    <!-- Core Interactive Application Logic -->
+    <script>
+        // Global variables holding parsed state
+        let rawData = [];
+        let filteredData = [];
+        let theme = localStorage.getItem('theme') || 'light';
+        
+        // Pagination state
+        let currentPage = 1;
+        const rowsPerPage = 10;
+        let currentSort = { column: 'Date', direction: 'desc' };
+        
+        // ECharts references
+        let charts = {};
+        
+        // Initialize dashboard bindings
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(theme);
+            initEventListeners();
+            initCharts();
+            
+            // Try to auto load the dataset in case we run on a local HTTP server
+            attemptAutoLoad();
+        });
+        
+        // Theme toggler
+        function applyTheme(newTheme) {
+            document.documentElement.setAttribute('data-theme', newTheme);
+            theme = newTheme;
+            localStorage.setItem('theme', theme);
+            
+            const icon = document.querySelector('#theme-toggle i');
+            if (theme === 'dark') {
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+            }
+            
+            // Reapply charts theme options on toggle
+            Object.values(charts).forEach(chart => {
+                if (chart) {
+                    chart.dispose();
+                }
+            });
+            initCharts();
+            if (filteredData.length > 0) {
+                renderCharts();
+            }
+        }
+        
+        function initEventListeners() {
+            // Theme toggle button
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                applyTheme(theme === 'light' ? 'dark' : 'light');
+            });
+            
+            // File input logic
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('hidden-file-input');
+            const overlay = document.getElementById('upload-overlay');
+            
+            dropZone.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    processCSVFile(e.target.files[0]);
+                }
+            });
+            
+            // Drag and drop events
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                }, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                }, false);
+            });
+            
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    processCSVFile(files[0]);
+                }
+            });
+            
+            // Auto load attempt trigger button
+            document.getElementById('direct-load-btn').addEventListener('click', () => {
+                attemptAutoLoad(true);
+            });
+            
+            // Interactive Filters change triggers
+            document.getElementById('filter-year').addEventListener('change', filterDataset);
+            document.getElementById('filter-country').addEventListener('change', filterDataset);
+            document.getElementById('filter-category').addEventListener('change', filterDataset);
+            document.getElementById('filter-gender').addEventListener('change', filterDataset);
+            
+            document.getElementById('reset-filters').addEventListener('click', () => {
+                document.getElementById('filter-year').value = 'All';
+                document.getElementById('filter-country').value = 'All';
+                document.getElementById('filter-category').value = 'All';
+                document.getElementById('filter-gender').value = 'All';
+                filterDataset();
+            });
+            
+            // Table controls
+            document.getElementById('table-search').addEventListener('input', () => {
+                currentPage = 1;
+                renderTable();
+            });
+            
+            document.getElementById('btn-prev').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+            
+            document.getElementById('btn-next').addEventListener('click', () => {
+                const maxPage = Math.ceil(getTableFilteredData().length / rowsPerPage);
+                if (currentPage < maxPage) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+            
+            // Column sorts binding
+            document.querySelectorAll('th[data-column]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const col = th.getAttribute('data-column');
+                    if (currentSort.column === col) {
+                        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        currentSort.column = col;
+                        currentSort.direction = 'desc'; // default high to low
+                    }
+                    
+                    // Reset sort icons
+                    document.querySelectorAll('th i').forEach(icon => {
+                        icon.className = 'fa-solid fa-sort';
+                    });
+                    
+                    const activeIcon = th.querySelector('i');
+                    activeIcon.className = currentSort.direction === 'asc' ? 'fa-solid fa-sort-up' : 'fa-solid fa-sort-down';
+                    
+                    renderTable();
+                });
+            });
+            
+            // Redraw charts on window resize
+            window.addEventListener('resize', () => {
+                Object.values(charts).forEach(chart => {
+                    if (chart) chart.resize();
+                });
+            });
+        }
+        
+        function initCharts() {
+            const chartTheme = theme === 'dark' ? 'dark' : '';
+            charts.trend = echarts.init(document.getElementById('chart-trend'), chartTheme);
+            charts.category = echarts.init(document.getElementById('chart-category'), chartTheme);
+            charts.country = echarts.init(document.getElementById('chart-country'), chartTheme);
+            charts.demographics = echarts.init(document.getElementById('chart-demographics'), chartTheme);
+        }
+        
+        // Auto Load attempts (handles static files or dev server configs)
+        function attemptAutoLoad(explicitClick = false) {
+            const statusBadge = document.getElementById('data-status-badge');
+            const loader = document.getElementById('loader');
+            if (explicitClick) loader.style.display = 'block';
+            
+            // Try fetching relative path relative to Outputs folder: ../01_Datasets/sales_data.csv
+            fetch('../01_Datasets/sales_data.csv')
+                .then(response => {
+                    if (!response.ok) throw new Error('File fetch returned status ' + response.status);
+                    return response.text();
+                })
+                .then(csvText => {
+                    console.log("Auto-load of local CSV successful!");
+                    parseCSVText(csvText);
+                    
+                    // Update connection UI badges
+                    statusBadge.style.background = 'rgba(16,185,129,0.1)';
+                    statusBadge.style.color = 'var(--success)';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i> Dataset Connected';
+                    
+                    // Remove Overlay Modal
+                    document.getElementById('upload-overlay').classList.add('hidden');
+                })
+                .catch(err => {
+                    console.warn("Auto-load fell back: direct filesystem access requires manual drop or dev server context.", err);
+                    if (explicitClick) {
+                        loader.style.display = 'none';
+                        alert("Auto-load failed. This is standard when opening local HTML pages in a browser via double-click (file:// protocol, due to CORS restriction). Please drag & drop sales_data.csv directly onto the card!");
+                    }
+                });
+        }
+        
+        // Read file contents via FileReader (Bypasses browser CORS policy completely)
+        function processCSVFile(file) {
+            const loader = document.getElementById('loader');
+            loader.style.display = 'block';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseCSVText(e.target.result);
+                document.getElementById('upload-overlay').classList.add('hidden');
+                
+                // Update badge to file system loaded
+                const statusBadge = document.getElementById('data-status-badge');
+                statusBadge.style.background = 'rgba(16,185,129,0.1)';
+                statusBadge.style.color = 'var(--success)';
+                statusBadge.innerHTML = '<i class="fa-solid fa-file-csv" style="margin-right: 6px;"></i> Local File Loaded';
+            };
+            reader.readAsText(file);
+        }
+        
+        // Parse CSV Text via PapaParse
+        function parseCSVText(csvText) {
+            Papa.parse(csvText, {
+                header: true,
+                dynamicTyping: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    rawData = results.data;
+                    
+                    // Pre-convert Dates and numbers for performance
+                    rawData.forEach(d => {
+                        if (d.Date) {
+                            d.DateObj = new Date(d.Date);
+                            // Get YYYY-MM
+                            const m = d.DateObj.getMonth() + 1;
+                            d.YearMonth = d.Year + '-' + (m < 10 ? '0' + m : m);
+                        }
+                    });
+                    
+                    filteredData = [...rawData];
+                    
+                    // Initialize filters selectors options from dataset
+                    populateFilterOptions();
+                    
+                    // Draw analytics elements
+                    updateKPIs();
+                    renderCharts();
+                    renderTable();
+                    
+                    // Update Row Counts title
+                    document.getElementById('total-rows-label').innerText = `Dataset online - loaded ${rawData.length.toLocaleString()} rows successfully`;
+                }
+            });
+        }
+        
+        // Populates Filter select elements with values from the CSV dynamically
+        function populateFilterOptions() {
+            const years = [...new Set(rawData.map(d => d.Year))].sort((a,b) => b - a);
+            const countries = [...new Set(rawData.map(d => d.Country))].sort();
+            const categories = [...new Set(rawData.map(d => d.Product_Category))].sort();
+            
+            const yearSel = document.getElementById('filter-year');
+            const countrySel = document.getElementById('filter-country');
+            const catSel = document.getElementById('filter-category');
+            
+            // Clear prior and add default
+            yearSel.innerHTML = '<option value="All">All Years</option>';
+            countrySel.innerHTML = '<option value="All">All Countries</option>';
+            catSel.innerHTML = '<option value="All">All Categories</option>';
+            
+            years.forEach(y => {
+                if (y) yearSel.innerHTML += `<option value="${y}">${y}</option>`;
+            });
+            countries.forEach(c => {
+                if (c) countrySel.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+            categories.forEach(cat => {
+                if (cat) catSel.innerHTML += `<option value="${cat}">${cat}</option>`;
+            });
+        }
+        
+        // Aggregates filter settings to update filteredData state
+        function filterDataset() {
+            const yr = document.getElementById('filter-year').value;
+            const cntry = document.getElementById('filter-country').value;
+            const cat = document.getElementById('filter-category').value;
+            const gender = document.getElementById('filter-gender').value;
+            
+            filteredData = rawData.filter(d => {
+                if (yr !== 'All' && String(d.Year) !== yr) return false;
+                if (cntry !== 'All' && d.Country !== cntry) return false;
+                if (cat !== 'All' && d.Product_Category !== cat) return false;
+                if (gender !== 'All' && d.Customer_Gender !== gender) return false;
+                return true;
+            });
+            
+            currentPage = 1;
+            updateKPIs();
+            renderCharts();
+            renderTable();
+        }
+        
+        // Formats financial indicators cleanly
+        function formatCurrency(val) {
+            if (val >= 1e6) {
+                return `$${(val / 1e6).toFixed(2)}M`;
+            } else if (val >= 1e3) {
+                return `$${(val / 1e3).toFixed(1)}K`;
+            }
+            return `$${val.toFixed(2)}`;
+        }
+        
+        function updateKPIs() {
+            let totalRevenue = 0;
+            let totalProfit = 0;
+            let totalQty = 0;
+            
+            filteredData.forEach(d => {
+                totalRevenue += d.Revenue || 0;
+                totalProfit += d.Profit || 0;
+                totalQty += d.Order_Quantity || 0;
+            });
+            
+            const margin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+            
+            document.getElementById('kpi-revenue').innerText = formatCurrency(totalRevenue);
+            document.getElementById('kpi-profit').innerText = formatCurrency(totalProfit);
+            document.getElementById('kpi-margin').innerText = margin.toFixed(1) + '%';
+            document.getElementById('kpi-qty').innerText = totalQty.toLocaleString();
+        }
+        
+        // Renders visual dashboard plots via Apache ECharts
+        function renderCharts() {
+            // Palette matches custom styles
+            const isDark = theme === 'dark';
+            const gridColor = isDark ? '#1f2937' : '#e2e8f0';
+            const labelColor = isDark ? '#9ca3af' : '#64748b';
+            
+            // --- 1. Monthly Financial Trends Line Chart ---
+            const monthMap = {};
+            filteredData.forEach(d => {
+                if (!d.YearMonth) return;
+                if (!monthMap[d.YearMonth]) {
+                    monthMap[d.YearMonth] = { revenue: 0, profit: 0 };
+                }
+                monthMap[d.YearMonth].revenue += d.Revenue || 0;
+                monthMap[d.YearMonth].profit += d.Profit || 0;
+            });
+            
+            const sortedMonths = Object.keys(monthMap).sort();
+            const monthlyRevenue = sortedMonths.map(m => monthMap[m].revenue);
+            const monthlyProfit = sortedMonths.map(m => monthMap[m].profit);
+            
+            const trendOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function (params) {
+                        let res = `<div style="font-family: Inter; font-size:12px; font-weight:600; margin-bottom:4px;">${params[0].name}</div>`;
+                        params.forEach(p => {
+                            res += `<div style="font-family: Inter; font-size:11px; display:flex; justify-content:space-between; gap:16px;">
+                                <span>${p.marker} ${p.seriesName}:</span> 
+                                <span style="font-weight:700;">$${p.value.toLocaleString(undefined, {maximumFractionDigits: 0})}</span>
+                            </div>`;
+                        });
+                        return res;
+                    }
+                },
+                legend: {
+                    data: ['Revenue', 'Profit'],
+                    textStyle: { color: labelColor, fontFamily: 'Inter', fontWeight: 500 }
+                },
+                grid: { left: '3%', right: '3%', bottom: '8%', top: '15%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: sortedMonths,
+                    axisLabel: { color: labelColor, fontSize: 10, rotate: sortedMonths.length > 20 ? 45 : 0 },
+                    axisLine: { lineStyle: { color: gridColor } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { 
+                        color: labelColor,
+                        formatter: function(value) {
+                            return '$' + (value >= 1e6 ? (value/1e6).toFixed(1) + 'M' : (value/1e3).toFixed(0) + 'K');
+                        }
+                    },
+                    splitLine: { lineStyle: { color: gridColor } }
+                },
+                series: [
+                    {
+                        name: 'Revenue',
+                        type: 'line',
+                        data: monthlyRevenue,
+                        smooth: true,
+                        showSymbol: false,
+                        lineStyle: { width: 3, color: '#3b82f6' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(59, 130, 246, 0.25)' },
+                                { offset: 1, color: 'rgba(59, 130, 246, 0.01)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: 'Profit',
+                        type: 'line',
+                        data: monthlyProfit,
+                        smooth: true,
+                        showSymbol: false,
+                        lineStyle: { width: 3, color: '#14b8a6' },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(20, 184, 166, 0.25)' },
+                                { offset: 1, color: 'rgba(20, 184, 166, 0.01)' }
+                            ])
+                        }
+                    }
+                ]
+            };
+            charts.trend.setOption(trendOption);
+            
+            // --- 2. Category Pie Chart ---
+            const catMap = {};
+            filteredData.forEach(d => {
+                const cat = d.Product_Category || 'Unknown';
+                catMap[cat] = (catMap[cat] || 0) + (d.Revenue || 0);
+            });
+            const pieData = Object.keys(catMap).map(k => ({ name: k, value: catMap[k] }));
+            
+            const categoryOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        return `<div style="font-family: Inter; font-size:11px; padding: 4px;">
+                            <span style="font-weight:700; color:var(--primary-light);">${params.name}</span><br>
+                            Revenue: <b>$${params.value.toLocaleString(undefined, {maximumFractionDigits: 0})}</b> (${params.percent}%)
+                        </div>`;
+                    }
+                },
+                legend: {
+                    orient: 'horizontal',
+                    bottom: '0%',
+                    textStyle: { color: labelColor, fontFamily: 'Inter' }
+                },
+                series: [
+                    {
+                        name: 'Sales Share',
+                        type: 'pie',
+                        radius: ['45%', '72%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 8,
+                            borderColor: isDark ? '#111827' : '#ffffff',
+                            borderWidth: 2
+                        },
+                        label: { show: false },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '13',
+                                fontWeight: 'bold',
+                                fontFamily: 'Outfit'
+                            }
+                        },
+                        data: pieData,
+                        color: ['#1e3a8a', '#14b8a6', '#f97316', '#a855f7']
+                    }
+                ]
+            };
+            charts.category.setOption(categoryOption);
+            
+            // --- 3. Country Bar Chart ---
+            const countryMap = {};
+            filteredData.forEach(d => {
+                const cnt = d.Country || 'Unknown';
+                if (!countryMap[cnt]) {
+                    countryMap[cnt] = { revenue: 0, profit: 0 };
+                }
+                countryMap[cnt].revenue += d.Revenue || 0;
+                countryMap[cnt].profit += d.Profit || 0;
+            });
+            
+            const countries = Object.keys(countryMap).sort((a,b) => countryMap[b].revenue - countryMap[a].revenue);
+            const countryRevenues = countries.map(c => countryMap[c].revenue);
+            const countryProfits = countries.map(c => countryMap[c].profit);
+            
+            const countryOption = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: {
+                    textStyle: { color: labelColor, fontFamily: 'Inter' }
+                },
+                grid: { left: '3%', right: '3%', bottom: '5%', top: '15%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: countries,
+                    axisLabel: { color: labelColor, fontSize: 10 },
+                    axisLine: { lineStyle: { color: gridColor } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { 
+                        color: labelColor,
+                        formatter: function(value) {
+                            return '$' + (value >= 1e6 ? (value/1e6).toFixed(1) + 'M' : (value/1e3).toFixed(0) + 'K');
+                        }
+                    },
+                    splitLine: { lineStyle: { color: gridColor } }
+                },
+                series: [
+                    {
+                        name: 'Revenue',
+                        type: 'bar',
+                        barMaxWidth: 20,
+                        itemStyle: { borderRadius: [4, 4, 0, 0], color: '#1e3a8a' },
+                        data: countryRevenues
+                    },
+                    {
+                        name: 'Profit',
+                        type: 'bar',
+                        barMaxWidth: 20,
+                        itemStyle: { borderRadius: [4, 4, 0, 0], color: '#10b981' },
+                        data: countryProfits
+                    }
+                ]
+            };
+            charts.country.setOption(countryOption);
+            
+            // --- 4. Demographics Segmentation Grouped Bar ---
+            const demoMap = {};
+            // Initialize categories to keep consistent order
+            const ageGroups = ['Youth (<25)', 'Young Adults (25-34)', 'Adults (35-64)', 'Seniors (64+)'];
+            ageGroups.forEach(ag => {
+                demoMap[ag] = { M: 0, F: 0 };
+            });
+            
+            filteredData.forEach(d => {
+                const ag = d.Age_Group;
+                const g = d.Customer_Gender;
+                if (demoMap[ag] && (g === 'M' || g === 'F')) {
+                    demoMap[ag][g] += d.Revenue || 0;
+                }
+            });
+            
+            const maleRevenues = ageGroups.map(ag => demoMap[ag].M);
+            const femaleRevenues = ageGroups.map(ag => demoMap[ag].F);
+            
+            const demoOption = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: {
+                    data: ['Male', 'Female'],
+                    textStyle: { color: labelColor, fontFamily: 'Inter' }
+                },
+                grid: { left: '3%', right: '3%', bottom: '5%', top: '15%', containLabel: true },
+                xAxis: {
+                    type: 'value',
+                    axisLabel: { 
+                        color: labelColor,
+                        formatter: function(value) {
+                            return '$' + (value >= 1e6 ? (value/1e6).toFixed(1) + 'M' : (value/1e3).toFixed(0) + 'K');
+                        }
+                    },
+                    splitLine: { lineStyle: { color: gridColor } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: ageGroups,
+                    axisLabel: { color: labelColor, fontSize: 10 },
+                    axisLine: { lineStyle: { color: gridColor } }
+                },
+                series: [
+                    {
+                        name: 'Male',
+                        type: 'bar',
+                        stack: 'total',
+                        itemStyle: { color: '#3182CE' },
+                        data: maleRevenues
+                    },
+                    {
+                        name: 'Female',
+                        type: 'bar',
+                        stack: 'total',
+                        itemStyle: { color: '#E53E3E' },
+                        data: femaleRevenues
+                    }
+                ]
+            };
+            charts.demographics.setOption(demoOption);
+        }
+        
+        // Client-side text search and filtering helper for Table grid
+        function getTableFilteredData() {
+            const query = document.getElementById('table-search').value.toLowerCase().trim();
+            
+            let data = [...filteredData];
+            
+            if (query !== '') {
+                data = data.filter(d => {
+                    return (
+                        (d.Product && String(d.Product).toLowerCase().includes(query)) ||
+                        (d.Product_Category && String(d.Product_Category).toLowerCase().includes(query)) ||
+                        (d.Sub_Category && String(d.Sub_Category).toLowerCase().includes(query)) ||
+                        (d.Country && String(d.Country).toLowerCase().includes(query)) ||
+                        (d.State && String(d.State).toLowerCase().includes(query))
+                    );
+                });
+            }
+            
+            // Sort data according to currentSort
+            data.sort((a, b) => {
+                let valA = a[currentSort.column];
+                let valB = b[currentSort.column];
+                
+                // Date sorting helper
+                if (currentSort.column === 'Date') {
+                    valA = a.DateObj ? a.DateObj.getTime() : 0;
+                    valB = b.DateObj ? b.DateObj.getTime() : 0;
+                }
+                
+                if (typeof valA === 'string') {
+                    return currentSort.direction === 'asc' 
+                        ? valA.localeCompare(valB) 
+                        : valB.localeCompare(valA);
+                } else {
+                    // Numerical sorting
+                    valA = valA || 0;
+                    valB = valB || 0;
+                    return currentSort.direction === 'asc' ? valA - valB : valB - valA;
+                }
+            });
+            
+            return data;
+        }
+        
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            const data = getTableFilteredData();
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                    <i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 12px; display: block;"></i>
+                    No matches found for your filter queries.
+                </td></tr>`;
+                document.getElementById('table-info').innerText = 'Showing 0 to 0 of 0 entries';
+                document.getElementById('btn-prev').disabled = true;
+                document.getElementById('btn-next').disabled = true;
+                return;
+            }
+            
+            const maxPage = Math.ceil(data.length / rowsPerPage);
+            if (currentPage > maxPage) currentPage = maxPage;
+            if (currentPage < 1) currentPage = 1;
+            
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, data.length);
+            const pageData = data.slice(startIdx, endIdx);
+            
+            tbody.innerHTML = '';
+            
+            pageData.forEach(row => {
+                const dateStr = row.Date ? row.Date.split(' ')[0] : 'N/A';
+                const genderBadge = row.Customer_Gender === 'M' 
+                    ? `<span class="badge gender-m"><i class="fa-solid fa-mars"></i> Male</span>`
+                    : `<span class="badge gender-f"><i class="fa-solid fa-venus"></i> Female</span>`;
+                    
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${dateStr}</td>
+                        <td><i class="fa-solid fa-map-location-dot" style="color: var(--text-muted); margin-right: 6px;"></i> ${row.Country}</td>
+                        <td>${row.Age_Group}</td>
+                        <td>${genderBadge}</td>
+                        <td><span class="badge" style="background: rgba(148,163,184,0.1); color: var(--text-main);">${row.Product_Category}</span></td>
+                        <td title="${row.Product}" style="max-width: 220px; overflow: hidden; text-overflow: ellipsis;">${row.Product}</td>
+                        <td style="font-weight: 700;">${row.Order_Quantity}</td>
+                        <td style="font-weight: 700; color: var(--primary-light);">$${(row.Revenue || 0).toLocaleString()}</td>
+                        <td style="font-weight: 700; color: var(--success);">$${(row.Profit || 0).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+            
+            document.getElementById('table-info').innerText = `Showing ${(startIdx + 1).toLocaleString()} to ${endIdx.toLocaleString()} of ${data.length.toLocaleString()} entries`;
+            document.getElementById('btn-prev').disabled = (currentPage === 1);
+            document.getElementById('btn-next').disabled = (currentPage === maxPage);
+        }
+    </script>
+</body>
+</html>
